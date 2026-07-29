@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Constraint Builder — SIESTA / VASP / QE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #10131a;
+      --panel: #171b23;
+      --panel-2: #1d222c;
+      --border: #262c38;
+      --text: #e7eaf0;
+      --muted: #8891a0;
+      --frozen: #6f9bc7;
+      --frozen-dim: #6f9bc733;
+      --free: #d9a35c;
+      --free-dim: #d9a35c33;
+      --danger: #c0654a;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+      line-height: 1.5;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    header {
+      padding: 28px 32px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    header .eyebrow {
+      color: var(--free);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 1px;
+      background: var(--border);
+    }
+
+    @media (max-width: 880px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col {
+      background: var(--bg);
+      padding: 24px 28px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+
+    .panel h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 12px;
+      font-weight: 500;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 130px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.82rem;
+      padding: 10px 12px;
+      resize: vertical;
+    }
+
+    textarea:focus,
+    input:focus,
+    button:focus-visible,
+    select:focus {
+      outline: 2px solid var(--free);
+      outline-offset: 1px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .row label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      font-family: 'JetBrains Mono', monospace;
+      width: 100%;
+    }
+
+    select {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 6px 8px;
+      font-size: 0.8rem;
+    }
+
+    button {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--free);
+    }
+
+    button.primary {
+      background: var(--free);
+      color: #1a1408;
+      border-color: var(--free);
+      font-weight: 500;
+    }
+
+    button.primary:hover {
+      background: #e6ae63;
+    }
+
+    button.ghost {
+      background: transparent;
+    }
+
+    button.small {
+      padding: 5px 10px;
+      font-size: 0.75rem;
+    }
+
+    .stats {
+      display: flex;
+      gap: 18px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stats b {
+      color: var(--text);
+    }
+
+    .stats .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      cursor: grab;
+    }
+
+    svg:active {
+      cursor: grabbing;
+    }
+
+    .atom-pt {
+      cursor: pointer;
+    }
+
+    .atom-info {
+      margin-top: 12px;
+      padding: 9px 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-height: 20px;
+    }
+
+    .atom-info b {
+      color: var(--text);
+    }
+
+    .atom-info.frozen-state {
+      border-color: var(--frozen);
+    }
+
+    .atom-info.free-state {
+      border-color: var(--free);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .legend .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .tab {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      color: var(--muted);
+      padding: 7px 16px;
+      border-radius: 6px 6px 0 0;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      color: var(--text);
+      background: var(--panel-2);
+      border-color: var(--free);
+    }
+
+    pre {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 0 8px 8px 8px;
+      padding: 14px 16px;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      max-height: 340px;
+      overflow-y: auto;
+      margin: 0;
+      white-space: pre;
+    }
+
+    .copy-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 8px;
+    }
+
+    .note {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+      padding: 40px 10px;
+    }
+
+    .drop-zone {
+      position: relative;
+    }
+
+    .drop-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(217, 163, 92, 0.12);
+      border: 2px dashed var(--free);
+      border-radius: 8px;
+      z-index: 10;
+      pointer-events: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      color: var(--free);
+    }
+
+    .drop-zone.dragover .drop-overlay {
+      display: flex;
+    }
+
+    .lattice-grid {
+      display: grid;
+      grid-template-columns: auto 1fr 1fr 1fr;
+      gap: 6px 8px;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+    }
+
+    .lattice-grid label {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .lattice-grid input {
+      width: 100%;
+    }
+
+    .miller-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .miller-row input[type="number"] {
+      width: 52px;
+      text-align: center;
+    }
+
+    .miller-presets {
+      display: flex;
+      gap: 4px;
+      margin-left: 8px;
+    }
+
+    .edu-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-top: 12px;
+      font-size: 0.78rem;
+      line-height: 1.7;
+      color: var(--muted);
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .edu-box b,
+    .edu-box strong {
+      color: var(--text);
+    }
+
+    .edu-box .step {
+      margin: 6px 0;
+      padding-left: 12px;
+      border-left: 2px solid var(--border);
+    }
+
+    .plane-stats {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .plane-stats b {
+      color: var(--text);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--free);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <span class="eyebrow">Structure relaxation setup</span>
+    <h1>Constraint Builder</h1>
+    <p>Pick which atoms move and which stay fixed — get the block ready to paste into SIESTA, VASP, or QE, without
+      hand-counting indices.</p>
+  </header>
+
+  <main>
+    <div class="col">
+      <div class="panel">
+        <h2>1 · Atom coordinates</h2>
+        <div class="drop-zone" id="dropZone">
+          <div class="drop-overlay">Drop file here — POSCAR, .xyz, .fdf, or CIF</div>
+          <textarea id="atomInput" spellcheck="false"></textarea>
+        </div>
+        <div class="row">
+          <button class="primary" id="parseBtn">Parse atoms</button>
+          <button class="ghost" id="exampleBtn">Load example</button>
+          <input type="file" id="fileInput" accept=".xyz,.poscar,.vasp,.fdf,.cif" style="display:none">
+          <button class="ghost" id="fileBtn">📂 Import file</button>
+          <label style="margin-left:auto;">Format:</label>
+          <select id="coordType">
+            <option value="angstrom">Cartesian (Å)</option>
+            <option value="crystal">Fractional</option>
+          </select>
+        </div>
+        <p class="note">Drag-and-drop or import POSCAR, .xyz, .fdf, CIF files. Or paste text: <span class="mono">Symbol
+            X Y Z</span> per line.</p>
+      </div>
+
+      <div class="panel" id="latticePanel">
+        <h2>Lattice vectors <span
+            style="font-size:0.7rem;color:var(--muted);text-transform:none;letter-spacing:0">(optional — needed for
+            Miller planes)</span></h2>
+        <div class="lattice-grid">
+          <label>a:</label><input type="number" id="a1" step="any" placeholder="ax"><input type="number" id="a2"
+            step="any" placeholder="ay"><input type="number" id="a3" step="any" placeholder="az">
+          <label>b:</label><input type="number" id="b1" step="any" placeholder="bx"><input type="number" id="b2"
+            step="any" placeholder="by"><input type="number" id="b3" step="any" placeholder="bz">
+          <label>c:</label><input type="number" id="c1" step="any" placeholder="cx"><input type="number" id="c2"
+            step="any" placeholder="cy"><input type="number" id="c3" step="any" placeholder="cz">
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>2 · Structure view — click an atom to toggle it</h2>
+        <div class="row" style="margin-top:0;">
+          <button class="small ghost" id="resetViewBtn">Reset view</button>
+          <span class="note" style="margin:0 0 0 auto;">Drag to rotate · Scroll to zoom · Double-click to reset</span>
+        </div>
+        <div id="vizHolder">
+          <div class="empty">Parse atoms to see the structure.</div>
+        </div>
+        <div id="legend" class="legend"></div>
+        <div class="atom-info" id="atomInfo">Hover or click an atom to identify it.</div>
+        <div class="stats" id="statsRow" style="display:none;">
+          <span><span class="dot" style="background:var(--free)"></span><b id="freeCount">0</b> free</span>
+          <span><span class="dot" style="background:var(--frozen)"></span><b id="frozenCount">0</b> frozen</span>
+          <span><b id="totalCount">0</b> total</span>
+        </div>
+      </div>
+
+      <div class="panel" id="selectPanel" style="display:none;">
+        <h2>3 · Bulk selection</h2>
+        <div class="row">
+          <label style="min-width:150px;">Freeze below height</label>
+          <input type="number" id="thresholdInput" step="any" placeholder="e.g. 5.0">
+          <button class="small" id="thresholdBtn">Apply</button>
+        </div>
+        <div class="row">
+          <label style="min-width:150px;">Freeze index ranges</label>
+          <input type="text" id="rangeInput" placeholder="e.g. 1-32, 34-35, 41-80">
+          <button class="small" id="rangeBtn">Apply</button>
+        </div>
+        <div class="row">
+          <button class="small ghost" id="freezeAllBtn">Freeze all</button>
+          <button class="small ghost" id="freeAllBtn">Free all</button>
+          <button class="small ghost" id="invertBtn">Invert selection</button>
+        </div>
+      </div>
+
+      <div class="panel" id="millerPanel" style="display:none;">
+        <h2>4 · Miller plane cut</h2>
+        <div class="miller-row">
+          <label style="color:var(--muted);font-size:0.82rem;">(h k l):</label>
+          <input type="number" id="mH" value="0" step="1">
+          <input type="number" id="mK" value="0" step="1">
+          <input type="number" id="mL" value="1" step="1">
+          <div class="miller-presets">
+            <button class="small ghost" data-hkl="0,0,1">(001)</button>
+            <button class="small ghost" data-hkl="1,1,0">(110)</button>
+            <button class="small ghost" data-hkl="1,1,1">(111)</button>
+            <button class="small ghost" data-hkl="1,0,0">(100)</button>
+            <button class="small ghost" data-hkl="1,0,1">(101)</button>
+          </div>
+        </div>
+        <div class="row"><label style="min-width:100px">Plane offset:</label><input type="range" id="planeOffset"
+            min="0" max="100" value="50"><span class="mono" id="offsetVal"
+            style="min-width:40px;font-size:0.78rem">0.50</span></div>
+        <div class="row">
+          <button class="small" id="showPlaneBtn">Visualize plane</button>
+          <button class="small" id="freezeBelowPlane">Freeze below</button>
+          <button class="small" id="freezeAbovePlane">Freeze above</button>
+        </div>
+        <div class="plane-stats" id="planeStats"></div>
+        <div class="edu-box" id="eduBox">Enter Miller indices and click "Visualize plane" to see how crystal planes
+          work.</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="panel">
+        <h2>Export</h2>
+        <div class="tabs">
+          <button class="tab active" data-tab="siesta">SIESTA</button>
+          <button class="tab" data-tab="vasp">VASP</button>
+          <button class="tab" data-tab="qe">QE</button>
+        </div>
+        <pre class="mono" id="outputBox">Parse atoms to generate output.</pre>
+        <div class="copy-row">
+          <button class="small" id="copyBtn">Copy to clipboard</button>
+        </div>
+        <p class="note" id="outputNote"></p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const EXAMPLE = `Pb   0.500  0.500  1.20
+I    1.000  0.500  1.20
+I    0.500  1.000  1.20
+O    0.500  0.500  2.40
+Pb   0.500  0.500  3.60
+I    1.000  0.500  3.60
+I    0.500  1.000  3.60
+Pb   0.500  0.500  6.00
+I    1.000  0.500  6.00
+I    0.500  1.000  6.00
+C    0.500  0.500  7.80
+N    0.600  0.500  8.10`;
+
+    let atoms = [];
+    let activeTab = 'siesta';
+    let hoverIdx = null;
+    let selectedIdx = null;
+
+    const CPK_COLORS = {
+      H: '#FFFFFF', C: '#909090', N: '#3050F8', O: '#FF0D0D', F: '#90E050',
+      Na: '#AB5CF2', Mg: '#8AFF00', Al: '#BFA6A6', Si: '#F0C8A0', P: '#FF8000',
+      S: '#FFD700', Cl: '#1FF01F', K: '#8F40D4', Ca: '#3DFF00', Ti: '#BFC2C7',
+      Fe: '#E06633', Cu: '#C88033', Zn: '#7D80B0', Se: '#FFA100', Br: '#A62929',
+      Sr: '#00FF00', Cd: '#FFD98F', Sn: '#668080', Sb: '#9E63B5', I: '#940094',
+      Cs: '#57178F', Ba: '#00C900', Pb: '#8A8D93', Bi: '#9E4FB5', Au: '#FFD123',
+      Ag: '#C0C0C0', Zr: '#94E0E0', X: '#B0B4BC'
+    };
+    const COVALENT_RADII = {
+      H: 0.31, C: 0.76, N: 0.71, O: 0.66, F: 0.57,
+      Na: 1.66, Mg: 1.41, Al: 1.21, Si: 1.11, P: 1.07,
+      S: 1.05, Cl: 1.02, K: 2.03, Ca: 1.76, Ti: 1.60,
+      Fe: 1.32, Cu: 1.32, Zn: 1.22, Se: 1.20, Br: 1.20,
+      Sr: 1.95, Cd: 1.44, Sn: 1.39, Sb: 1.39, I: 1.39,
+      Cs: 2.44, Ba: 1.96, Pb: 1.46, Bi: 1.48, Au: 1.36,
+      Ag: 1.45, Zr: 1.75, X: 1.00
+    };
+    function elemColor(sym) { return CPK_COLORS[sym] || '#B0B4BC'; }
+    function elemRadius(sym) { return COVALENT_RADII[sym] || 1.00; }
+
+    let rotX = -0.45, rotY = 0.6, zoomLevel = 1.0;
+    let isDragging = false, dragStartX = 0, dragStartY = 0, startRotX = 0, startRotY = 0;
+
+    function project3D(a, scale, cxCenter, cyCenter, centerX, centerY, centerZ) {
+      let dx = a.x - centerX, dy = a.y - centerY, dz = a.z - centerZ;
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+      const rx = dx * cosY + dz * sinY;
+      const ry = dy;
+      const rz = -dx * sinY + dz * cosY;
+      const fx = rx;
+      const fy = ry * cosX - rz * sinX;
+      const fz = ry * sinX + rz * cosX;
+      return [cxCenter + fx * scale * zoomLevel, cyCenter - fy * scale * zoomLevel, fz];
+    }
+
+    function describeAtom(a) {
+      return `Atom #${a.idx} · <b>${a.symbol}</b> · x=${a.x.toFixed(3)} y=${a.y.toFixed(3)} z=${a.z.toFixed(3)} · ${a.frozen ? 'frozen' : 'free'}`;
+    }
+
+    function updateHighlightOnly() {
+      document.querySelectorAll('.atom-pt').forEach(el => {
+        const idx = parseInt(el.dataset.idx, 10);
+        const baseR = parseFloat(el.dataset.r);
+        const isActive = idx === hoverIdx || idx === selectedIdx;
+        el.setAttribute('r', (isActive ? baseR + 2.5 : baseR).toFixed(2));
+        el.setAttribute('stroke', isActive ? '#ffffff' : 'rgba(0,0,0,0.45)');
+        el.setAttribute('stroke-width', isActive ? 2.5 : 1);
+      });
+      updateInfoBar();
+    }
+
+    function updateInfoBar() {
+      const bar = document.getElementById('atomInfo');
+      const a = atoms.find(x => x.idx === (hoverIdx ?? selectedIdx));
+      bar.classList.remove('frozen-state', 'free-state');
+      if (!a) {
+        bar.innerHTML = 'Hover or click a point to identify that atom.';
+        return;
+      }
+      bar.innerHTML = describeAtom(a);
+      bar.classList.add(a.frozen ? 'frozen-state' : 'free-state');
+    }
+
+    function parseAtoms(text) {
+      const lines = text.split('\n').map(l => l.trim()).filter(l => l.length && !l.startsWith('#'));
+      const out = [];
+      for (const line of lines) {
+        const tokens = line.split(/\s+/);
+        if (tokens.length < 3) continue;
+        const coordTokens = tokens.slice(-3);
+        const [x, y, z] = coordTokens.map(parseFloat);
+        if ([x, y, z].some(Number.isNaN)) continue;
+        let symbol = 'X';
+        if (tokens.length > 3) {
+          const candidate = tokens[tokens.length - 4];
+          if (candidate && Number.isNaN(parseFloat(candidate))) symbol = candidate;
+        }
+        out.push({ idx: out.length + 1, symbol, x, y, z, frozen: false });
+      }
+      return out;
+    }
+
+    function compressRanges(indices) {
+      const sorted = [...indices].sort((a, b) => a - b);
+      if (!sorted.length) return [];
+      const ranges = [];
+      let start = sorted[0], prev = sorted[0];
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i] === prev + 1) { prev = sorted[i]; }
+        else { ranges.push([start, prev]); start = prev = sorted[i]; }
+      }
+      ranges.push([start, prev]);
+      return ranges;
+    }
+
+    function genSiesta() {
+      const frozenIdx = atoms.filter(a => a.frozen).map(a => a.idx);
+      if (!frozenIdx.length) return '%block GeometryConstraints\n  ! no atoms frozen\n%endblock GeometryConstraints';
+      const ranges = compressRanges(frozenIdx);
+      const lines = ranges.map(([s, e]) => `  position from ${s} to ${e}`);
+      return `%block GeometryConstraints\n${lines.join('\n')}\n%endblock GeometryConstraints`;
+    }
+
+    function genVasp() {
+      const lines = atoms.map(a =>
+        `${a.x.toFixed(6)}  ${a.y.toFixed(6)}  ${a.z.toFixed(6)}   ${a.frozen ? 'F F F' : 'T T T'}`
+      );
+      return `Selective dynamics\n` + lines.join('\n');
+    }
+
+    function genQE() {
+      const tag = document.getElementById('coordType').value === 'crystal' ? '{crystal}' : '{angstrom}';
+      const lines = atoms.map(a =>
+        `${a.symbol.padEnd(4)} ${a.x.toFixed(6)}  ${a.y.toFixed(6)}  ${a.z.toFixed(6)}   ${a.frozen ? '0 0 0' : '1 1 1'}`
+      );
+      return `ATOMIC_POSITIONS ${tag}\n` + lines.join('\n');
+    }
+
+    const NOTES = {
+      siesta: 'Paste this block anywhere in your .fdf file. Indices are 1-based and match the order atoms were parsed in above.',
+      vasp: 'Insert the "Selective dynamics" line directly above your coordinate block in POSCAR, then replace each coordinate line with the corresponding line here — order must match your POSCAR exactly (atoms grouped by species).',
+      qe: 'Replace your ATOMIC_POSITIONS block with this. Switch the coordinate-type dropdown above if your structure uses fractional (crystal) coordinates instead of Å.'
+    };
+
+    function render() {
+      const holder = document.getElementById('vizHolder');
+      const statsRow = document.getElementById('statsRow');
+      const selectPanel = document.getElementById('selectPanel');
+
+      if (!atoms.length) {
+        holder.innerHTML = '<div class="empty">Parse atoms to see the structure.</div>';
+        statsRow.style.display = 'none';
+        selectPanel.style.display = 'none';
+        document.getElementById('outputBox').textContent = 'Parse atoms to generate output.';
+        document.getElementById('outputNote').textContent = '';
+        return;
+      }
+
+      statsRow.style.display = 'flex';
+      selectPanel.style.display = 'block';
+
+      const xs = atoms.map(a => a.x), ys = atoms.map(a => a.y), zs = atoms.map(a => a.z);
+      const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const centerY = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const centerZ = (Math.min(...zs) + Math.max(...zs)) / 2;
+      const maxSpan = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), Math.max(...zs) - Math.min(...zs)) || 1;
+
+      const W = 600, H = 400, pad = 42;
+      const scale = (Math.min(W, H) - pad * 2) / maxSpan * 0.72;
+      const cxCenter = W / 2, cyCenter = H / 2;
+
+      const project = a => project3D(a, scale, cxCenter, cyCenter, centerX, centerY, centerZ);
+
+      const isCartesian = document.getElementById('coordType').value === 'angstrom';
+      const ballScale = scale * 0.42;
+
+      let thresholdOverlay = '';
+
+      let bonds = '';
+      if (isCartesian) {
+        for (let i = 0; i < atoms.length; i++) {
+          for (let j = i + 1; j < atoms.length; j++) {
+            const A = atoms[i], B = atoms[j];
+            const dx = A.x - B.x, dy = A.y - B.y, dz = A.z - B.z;
+            const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            const cutoff = (elemRadius(A.symbol) + elemRadius(B.symbol)) * 1.15;
+            if (dist > 0.01 && dist < cutoff) {
+              const [x1, y1] = project(A), [x2, y2] = project(B);
+              bonds += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="#3d4352" stroke-width="2.5"></line>`;
+            }
+          }
+        }
+      }
+
+      const projected = atoms.map(a => ({ ...a, proj: project(a) }));
+      const depthOrdered = projected.sort((p, q) => p.proj[2] - q.proj[2]);
+      const points = depthOrdered.map(a => {
+        const [cx, cy] = a.proj;
+        const r = Math.max(elemRadius(a.symbol) * ballScale, 3);
+        const isActive = a.idx === hoverIdx || a.idx === selectedIdx;
+        const strokeCol = isActive ? '#ffffff' : 'rgba(0,0,0,0.45)';
+        const strokeW = isActive ? 2.5 : 1;
+        const dispR = isActive ? r + 2.5 : r;
+        const ring = a.frozen
+          ? `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(r + 3.5).toFixed(2)}" fill="none" stroke="var(--frozen)" stroke-width="2" pointer-events="none"></circle>`
+          : '';
+        return `${ring}<circle class="atom-pt" data-idx="${a.idx}" data-r="${r.toFixed(2)}" cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${dispR.toFixed(2)}" fill="${elemColor(a.symbol)}" stroke="${strokeCol}" stroke-width="${strokeW}"></circle>`;
+      }).join('');
+
+      // Miller plane overlay
+      let planeOverlay = '';
+      if (showMillerPlane && atoms.length) {
+        const pd = getMillerPlaneData();
+        if (pd) {
+          const { nHat, d } = pd;
+          // Build two vectors perpendicular to nHat
+          let ref = Math.abs(nHat[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+          const u = vecNorm(cross(nHat, ref));
+          const w = cross(nHat, u);
+          const ctr = vecScale(nHat, d);
+          const sz = (maxSpan || 1) * 1.5;
+          const corners = [
+            vecAdd(ctr, vecAdd(vecScale(u, sz), vecScale(w, sz))),
+            vecAdd(ctr, vecAdd(vecScale(u, -sz), vecScale(w, sz))),
+            vecAdd(ctr, vecAdd(vecScale(u, -sz), vecScale(w, -sz))),
+            vecAdd(ctr, vecAdd(vecScale(u, sz), vecScale(w, -sz)))
+          ];
+          const pts = corners.map(c => {
+            const p = project3D({ x: c[0], y: c[1], z: c[2] }, scale, cxCenter, cyCenter, centerX, centerY, centerZ);
+            return `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+          }).join(' ');
+          planeOverlay = `<polygon points="${pts}" fill="rgba(217,163,92,0.18)" stroke="var(--free)" stroke-width="1.5" stroke-dasharray="6 4"></polygon>`;
+        }
+      }
+
+      holder.innerHTML = `
+    <svg id="molSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="3D molecular view — drag to rotate, scroll to zoom">
+      ${thresholdOverlay}
+      ${planeOverlay}
+      ${bonds}
+      ${points}
+    </svg>`;
+      const svg = document.getElementById('molSvg');
+      svg.addEventListener('mousedown', e => { if (e.target.classList.contains('atom-pt')) return; isDragging = true; dragStartX = e.clientX; dragStartY = e.clientY; startRotX = rotX; startRotY = rotY; e.preventDefault(); });
+      svg.addEventListener('mousemove', e => { if (!isDragging) return; rotY = startRotY + (e.clientX - dragStartX) * 0.008; rotX = startRotX - (e.clientY - dragStartY) * 0.008; render(); });
+      svg.addEventListener('mouseup', () => { isDragging = false; });
+      svg.addEventListener('mouseleave', () => { isDragging = false; });
+      svg.addEventListener('wheel', e => { e.preventDefault(); zoomLevel *= e.deltaY > 0 ? 0.92 : 1.08; zoomLevel = Math.max(0.3, Math.min(5, zoomLevel)); render(); }, { passive: false });
+      svg.addEventListener('dblclick', e => { if (e.target.classList.contains('atom-pt')) return; rotX = -0.45; rotY = 0.6; zoomLevel = 1.0; render(); });
+      svg.addEventListener('touchstart', e => { if (e.touches.length === 1) { isDragging = true; dragStartX = e.touches[0].clientX; dragStartY = e.touches[0].clientY; startRotX = rotX; startRotY = rotY; } }, { passive: true });
+      svg.addEventListener('touchmove', e => { if (!isDragging || e.touches.length !== 1) return; rotY = startRotY + (e.touches[0].clientX - dragStartX) * 0.008; rotX = startRotX - (e.touches[0].clientY - dragStartY) * 0.008; e.preventDefault(); render(); }, { passive: false });
+      svg.addEventListener('touchend', () => { isDragging = false; });
+
+      const uniqueSymbols = [...new Set(atoms.map(a => a.symbol))].sort();
+      document.getElementById('legend').innerHTML = uniqueSymbols.map(s =>
+        `<span><span class="swatch" style="background:${elemColor(s)}"></span>${s}</span>`
+      ).join('');
+
+      holder.querySelectorAll('.atom-pt').forEach(el => {
+        const idx = parseInt(el.dataset.idx, 10);
+        el.addEventListener('mouseenter', () => { hoverIdx = idx; updateHighlightOnly(); });
+        el.addEventListener('mouseleave', () => { hoverIdx = null; updateHighlightOnly(); });
+        el.addEventListener('click', () => {
+          const atom = atoms.find(a => a.idx === idx);
+          atom.frozen = !atom.frozen;
+          selectedIdx = idx;
+          render();
+        });
+      });
+
+      updateInfoBar();
+
+      const frozenN = atoms.filter(a => a.frozen).length;
+      document.getElementById('freeCount').textContent = atoms.length - frozenN;
+      document.getElementById('frozenCount').textContent = frozenN;
+      document.getElementById('totalCount').textContent = atoms.length;
+
+      const outputBox = document.getElementById('outputBox');
+      const outputNote = document.getElementById('outputNote');
+      if (activeTab === 'siesta') { outputBox.textContent = genSiesta(); }
+      else if (activeTab === 'vasp') { outputBox.textContent = genVasp(); }
+      else { outputBox.textContent = genQE(); }
+      outputNote.textContent = NOTES[activeTab];
+    }
+
+    document.getElementById('parseBtn').addEventListener('click', () => {
+      atoms = parseAtoms(document.getElementById('atomInput').value);
+      hoverIdx = null; selectedIdx = null;
+      render();
+    });
+
+    document.getElementById('exampleBtn').addEventListener('click', () => {
+      document.getElementById('atomInput').value = EXAMPLE;
+      atoms = parseAtoms(EXAMPLE);
+      hoverIdx = null; selectedIdx = null;
+      render();
+    });
+
+    document.getElementById('thresholdBtn').addEventListener('click', () => {
+      const t = parseFloat(document.getElementById('thresholdInput').value);
+      if (Number.isNaN(t)) return;
+      atoms.forEach(a => { if (a.z < t) a.frozen = true; });
+      render();
+    });
+
+    document.getElementById('rangeBtn').addEventListener('click', () => {
+      const raw = document.getElementById('rangeInput').value;
+      const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
+      const toFreeze = new Set();
+      parts.forEach(p => {
+        const m = p.match(/^(\d+)\s*-\s*(\d+)$/);
+        if (m) {
+          const [, a, b] = m;
+          for (let i = parseInt(a, 10); i <= parseInt(b, 10); i++) toFreeze.add(i);
+        } else if (/^\d+$/.test(p)) {
+          toFreeze.add(parseInt(p, 10));
+        }
+      });
+      atoms.forEach(a => { if (toFreeze.has(a.idx)) a.frozen = true; });
+      render();
+    });
+
+    document.getElementById('freezeAllBtn').addEventListener('click', () => { atoms.forEach(a => a.frozen = true); render(); });
+    document.getElementById('freeAllBtn').addEventListener('click', () => { atoms.forEach(a => a.frozen = false); render(); });
+    document.getElementById('invertBtn').addEventListener('click', () => { atoms.forEach(a => a.frozen = !a.frozen); render(); });
+    document.getElementById('thresholdInput').addEventListener('input', render);
+    document.getElementById('coordType').addEventListener('change', render);
+    document.getElementById('resetViewBtn').addEventListener('click', () => { rotX = -0.45; rotY = 0.6; zoomLevel = 1.0; render(); });
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        activeTab = tab.dataset.tab;
+        render();
+      });
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      const text = document.getElementById('outputBox').textContent;
+      const btn = document.getElementById('copyBtn');
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = 'Copy to clipboard'; }, 1400);
+      } catch (e) {
+        btn.textContent = 'Select and copy manually';
+        setTimeout(() => { btn.textContent = 'Copy to clipboard'; }, 1800);
+      }
+    });
+
+    // ═══════════════════════════════════════════
+    // FILE IMPORT — auto-detect POSCAR/.xyz/.fdf/CIF
+    // ═══════════════════════════════════════════
+    let latticeVecs = null; // [[ax,ay,az],[bx,by,bz],[cx,cy,cz]]
+    let showMillerPlane = false;
+
+    function setLattice(a, b, c) {
+      latticeVecs = [a, b, c];
+      ['a1', 'a2', 'a3', 'b1', 'b2', 'b3', 'c1', 'c2', 'c3'].forEach((id, i) => {
+        document.getElementById(id).value = latticeVecs[Math.floor(i / 3)][i % 3];
+      });
+      document.getElementById('millerPanel').style.display = 'block';
+    }
+
+    function readLatticeFromUI() {
+      const v = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3', 'c1', 'c2', 'c3'].map(id => parseFloat(document.getElementById(id).value));
+      if (v.some(Number.isNaN)) return null;
+      return [[v[0], v[1], v[2]], [v[3], v[4], v[5]], [v[6], v[7], v[8]]];
+    }
+
+    function detectAndParse(text) {
+      const lines = text.split('\n').map(l => l.trim());
+      const nonEmpty = lines.filter(l => l.length && !l.startsWith('#'));
+      // XYZ: first line is integer count
+      if (/^\d+$/.test(nonEmpty[0]) && nonEmpty.length >= 3) return parseXYZ(text);
+      // CIF
+      if (text.includes('_atom_site') || text.includes('data_')) return parseCIF(text);
+      // FDF
+      if (/atomiccoordinates|lattice/i.test(text) && text.includes('%block')) return parseFDF(text);
+      // POSCAR: line 2 is scale factor
+      if (nonEmpty.length >= 8 && !isNaN(parseFloat(nonEmpty[1]))) return parsePOSCAR(text);
+      return { atoms: parseAtoms(text), lattice: null, coordType: 'angstrom' };
+    }
+
+    function parseXYZ(text) {
+      const lines = text.split('\n');
+      const out = [];
+      let i = 0;
+      while (i < lines.length) {
+        const n = parseInt(lines[i].trim());
+        if (!isNaN(n) && n > 0) {
+          i += 2; // skip count + comment
+          for (let j = 0; j < n && i < lines.length; j++, i++) {
+            const t = lines[i].trim().split(/\s+/);
+            if (t.length >= 4) {
+              out.push({ idx: out.length + 1, symbol: t[0], x: +t[1], y: +t[2], z: +t[3], frozen: false });
+            }
+          }
+        } else i++;
+      }
+      return { atoms: out, lattice: null, coordType: 'angstrom' };
+    }
+
+    function parsePOSCAR(text) {
+      const L = text.split('\n'); let i = 0;
+      i++; // comment
+      const sf = parseFloat(L[i++]);
+      const a = L[i++].trim().split(/\s+/).map(v => +v * sf);
+      const b = L[i++].trim().split(/\s+/).map(v => +v * sf);
+      const c = L[i++].trim().split(/\s+/).map(v => +v * sf);
+      let species = [], counts = [];
+      let test = L[i].trim().split(/\s+/);
+      if (isNaN(parseInt(test[0]))) { species = test; i++; counts = L[i++].trim().split(/\s+/).map(Number); }
+      else { counts = test.map(Number); i++; species = counts.map((_, j) => 'X' + (j + 1)); }
+      let coordLine = L[i].trim();
+      let selective = false;
+      if (/^[sS]/.test(coordLine)) { selective = true; i++; coordLine = L[i].trim(); }
+      const isDirect = /^[dD]/.test(coordLine);
+      i++;
+      const out = [];
+      for (let si = 0; si < species.length; si++) {
+        for (let ci = 0; ci < counts[si]; ci++) {
+          if (i >= L.length) break;
+          const t = L[i++].trim().split(/\s+/);
+          let [x, y, z] = t.slice(0, 3).map(Number);
+          if (isDirect) {
+            const rx = x * a[0] + y * b[0] + z * c[0], ry = x * a[1] + y * b[1] + z * c[1], rz = x * a[2] + y * b[2] + z * c[2];
+            x = rx; y = ry; z = rz;
+          }
+          out.push({ idx: out.length + 1, symbol: species[si], x, y, z, frozen: false });
+        }
+      }
+      return { atoms: out, lattice: [a, b, c], coordType: 'angstrom' };
+    }
+
+    function parseFDF(text) {
+      const lines = text.split('\n');
+      let lat = null, out = [], inCoord = false, inLat = false, coordType = 'angstrom';
+      const latRows = [];
+      for (const line of lines) {
+        const lt = line.trim().toLowerCase();
+        if (lt.includes('%block latticevectors')) { inLat = true; continue; }
+        if (lt.includes('%endblock latticevectors')) { inLat = false; if (latRows.length === 3) lat = latRows.map(r => r.map(Number)); continue; }
+        if (inLat) { const t = line.trim().split(/\s+/); if (t.length >= 3) latRows.push(t.slice(0, 3)); continue; }
+        if (/atomiccoordinates/i.test(lt) && lt.includes('%block')) { inCoord = true; if (lt.includes('fractional')) coordType = 'crystal'; continue; }
+        if (/atomiccoordinates/i.test(lt) && lt.includes('%endblock')) { inCoord = false; continue; }
+        if (inCoord) {
+          const t = line.trim().split(/\s+/);
+          if (t.length >= 4) {
+            out.push({ idx: out.length + 1, symbol: t[3] || 'X', x: +t[0], y: +t[1], z: +t[2], frozen: false });
+          }
+        }
+      }
+      return { atoms: out, lattice: lat, coordType };
+    }
+
+    function parseCIF(text) {
+      const lines = text.split('\n');
+      let a = 1, b = 1, c = 1, al = 90, be = 90, ga = 90;
+      const atomRows = [];
+      let inLoop = false, loopCols = [], xIdx = -1, yIdx = -1, zIdx = -1, symIdx = -1;
+      for (const line of lines) {
+        const t = line.trim();
+        if (t.startsWith('_cell_length_a')) a = parseFloat(t.split(/\s+/)[1]);
+        if (t.startsWith('_cell_length_b')) b = parseFloat(t.split(/\s+/)[1]);
+        if (t.startsWith('_cell_length_c')) c = parseFloat(t.split(/\s+/)[1]);
+        if (t.startsWith('_cell_angle_alpha')) al = parseFloat(t.split(/\s+/)[1]);
+        if (t.startsWith('_cell_angle_beta')) be = parseFloat(t.split(/\s+/)[1]);
+        if (t.startsWith('_cell_angle_gamma')) ga = parseFloat(t.split(/\s+/)[1]);
+        if (t === 'loop_') { inLoop = true; loopCols = []; continue; }
+        if (inLoop && t.startsWith('_')) { loopCols.push(t.split('.').pop()); continue; }
+        if (inLoop && !t.startsWith('_') && loopCols.length) {
+          if (xIdx < 0) {
+            xIdx = loopCols.indexOf('fract_x'); yIdx = loopCols.indexOf('fract_y'); zIdx = loopCols.indexOf('fract_z');
+            symIdx = loopCols.indexOf('type_symbol'); if (symIdx < 0) symIdx = loopCols.indexOf('label');
+          }
+          if (xIdx >= 0) {
+            const vals = t.split(/\s+/);
+            if (vals.length > Math.max(xIdx, yIdx, zIdx)) {
+              atomRows.push({
+                symbol: symIdx >= 0 ? vals[symIdx].replace(/[0-9+\-]/g, '') : 'X',
+                fx: parseFloat(vals[xIdx]), fy: parseFloat(vals[yIdx]), fz: parseFloat(vals[zIdx])
+              });
+            }
+          }
+          if (t === '' || t.startsWith('loop_')) { inLoop = false; xIdx = -1; }
+        }
+      }
+      const ar = al * Math.PI / 180, br = be * Math.PI / 180, gr = ga * Math.PI / 180;
+      const cosA = Math.cos(ar), cosB = Math.cos(br), cosG = Math.cos(gr), sinG = Math.sin(gr);
+      const va = [a, 0, 0];
+      const vb = [b * cosG, b * sinG, 0];
+      const cx2 = c * cosB, cy2 = c * (cosA - cosB * cosG) / sinG, cz2 = Math.sqrt(Math.max(0, c * c - cx2 * cx2 - cy2 * cy2));
+      const vc = [cx2, cy2, cz2];
+      const out = atomRows.map((r, i) => {
+        const x = r.fx * va[0] + r.fy * vb[0] + r.fz * vc[0], y = r.fx * va[1] + r.fy * vb[1] + r.fz * vc[1], z = r.fx * va[2] + r.fy * vb[2] + r.fz * vc[2];
+        return { idx: i + 1, symbol: r.symbol, x, y, z, frozen: false };
+      });
+      return { atoms: out, lattice: [va, vb, vc], coordType: 'angstrom' };
+    }
+
+    function handleFileImport(text) {
+      const result = detectAndParse(text);
+      document.getElementById('atomInput').value = text.slice(0, 8000);
+      atoms = result.atoms;
+      if (result.lattice) setLattice(...result.lattice.map(v => [...v]));
+      if (result.coordType) document.getElementById('coordType').value = result.coordType;
+      hoverIdx = null; selectedIdx = null;
+      render();
+    }
+
+    // Drag-and-drop
+    const dz = document.getElementById('dropZone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); const f = e.dataTransfer.files[0]; if (f) { const r = new FileReader(); r.onload = () => handleFileImport(r.result); r.readAsText(f); } });
+    document.getElementById('fileBtn').addEventListener('click', () => document.getElementById('fileInput').click());
+    document.getElementById('fileInput').addEventListener('change', e => { const f = e.target.files[0]; if (f) { const r = new FileReader(); r.onload = () => handleFileImport(r.result); r.readAsText(f); } });
+
+    // ═══════════════════════════════════════════
+    // MILLER PLANE — math + educational display
+    // ═══════════════════════════════════════════
+    function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function vecScale(v, s) { return [v[0] * s, v[1] * s, v[2] * s]; }
+    function vecAdd(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+    function vecLen(v) { return Math.sqrt(dot(v, v)); }
+    function vecNorm(v) { const l = vecLen(v); return l > 0 ? vecScale(v, 1 / l) : [0, 0, 0]; }
+
+    function getMillerPlaneData() {
+      const lat = readLatticeFromUI();
+      if (!lat) return null;
+      const h = parseInt(document.getElementById('mH').value) || 0;
+      const k = parseInt(document.getElementById('mK').value) || 0;
+      const l = parseInt(document.getElementById('mL').value) || 0;
+      if (h === 0 && k === 0 && l === 0) return null;
+      const [a, b, c] = lat;
+      const V = dot(a, cross(b, c));
+      if (Math.abs(V) < 1e-10) return null;
+      const aStar = vecScale(cross(b, c), 1 / V);
+      const bStar = vecScale(cross(c, a), 1 / V);
+      const cStar = vecScale(cross(a, b), 1 / V);
+      const normal = vecAdd(vecAdd(vecScale(aStar, h), vecScale(bStar, k)), vecScale(cStar, l));
+      const nHat = vecNorm(normal);
+      // Compute signed distances of all atoms
+      const dists = atoms.map(a => dot(nHat, [a.x, a.y, a.z]));
+      const dMin = Math.min(...dists), dMax = Math.max(...dists);
+      const t = parseFloat(document.getElementById('planeOffset').value) / 100;
+      const d = dMin + t * (dMax - dMin);
+      return { h, k, l, a, b, c, aStar, bStar, cStar, normal, nHat, dists, dMin, dMax, d, V };
+    }
+
+    function genEducation(pd) {
+      const { h, k, l, a, b, c, aStar, bStar, cStar, normal, nHat, dists, d } = pd;
+      const fmt = v => `[${v.map(x => x.toFixed(3)).join(', ')}]`;
+      const intercepts = [h, k, l].map((v, i) => v === 0 ? '∞' : (1 / v).toFixed(2));
+      const axNames = ['a', 'b', 'c'];
+      const above = dists.filter(dd => dd >= d).length, below = dists.filter(dd => dd < d).length;
+      document.getElementById('planeStats').innerHTML = `<b>${above}</b> atoms above plane · <b>${below}</b> atoms below plane`;
+      return `<strong>Miller indices (${h} ${k} ${l}) — step by step:</strong>
+
+<div class="step"><b>Step 1 — Intercepts:</b> Take the reciprocal of each index.<br>
+h=${h} → intercept on <b>a</b> = ${intercepts[0]} &nbsp;|&nbsp;
+k=${k} → intercept on <b>b</b> = ${intercepts[1]} &nbsp;|&nbsp;
+l=${l} → intercept on <b>c</b> = ${intercepts[2]}<br>
+<em>Meaning: the plane cuts the ${axNames.filter((_, i) => [h, k, l][i] !== 0).join(', ')}-axis at finite points and is parallel to ${axNames.filter((_, i) => [h, k, l][i] === 0).join(', ') || 'none'}.</em></div>
+
+<div class="step"><b>Step 2 — Reciprocal lattice vectors:</b><br>
+a* = (b×c)/V = ${fmt(aStar)}<br>
+b* = (c×a)/V = ${fmt(bStar)}<br>
+c* = (a×b)/V = ${fmt(cStar)}<br>
+Cell volume V = ${pd.V.toFixed(4)} ų</div>
+
+<div class="step"><b>Step 3 — Plane normal vector:</b><br>
+<b>n</b> = ${h}·a* + ${k}·b* + ${l}·c* = ${fmt(normal)}<br>
+Unit normal n̂ = ${fmt(nHat)}</div>
+
+<div class="step"><b>Step 4 — Plane equation:</b> n̂ · r = d<br>
+The offset slider sets d = <b>${d.toFixed(3)}</b> Å along the normal direction.<br>
+Atoms with n̂·r &lt; d are "below" the plane; atoms with n̂·r ≥ d are "above".</div>`;
+    }
+
+    function visualizePlane() {
+      showMillerPlane = true;
+      const pd = getMillerPlaneData();
+      if (!pd) { document.getElementById('eduBox').innerHTML = 'Enter valid lattice vectors and non-zero (hkl).'; return; }
+      document.getElementById('eduBox').innerHTML = genEducation(pd);
+      render();
+    }
+
+    function freezeByPlane(side) {
+      const pd = getMillerPlaneData();
+      if (!pd) return;
+      atoms.forEach((a, i) => { if (side === 'below' ? pd.dists[i] < pd.d : pd.dists[i] >= pd.d) a.frozen = true; });
+      render();
+    }
+
+    // Miller event listeners
+    document.getElementById('showPlaneBtn').addEventListener('click', visualizePlane);
+    document.getElementById('freezeBelowPlane').addEventListener('click', () => freezeByPlane('below'));
+    document.getElementById('freezeAbovePlane').addEventListener('click', () => freezeByPlane('above'));
+    document.getElementById('planeOffset').addEventListener('input', e => {
+      document.getElementById('offsetVal').textContent = (e.target.value / 100).toFixed(2);
+      if (showMillerPlane) visualizePlane();
+    });
+    document.querySelectorAll('[data-hkl]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [h, k, l] = btn.dataset.hkl.split(',');
+        document.getElementById('mH').value = h; document.getElementById('mK').value = k; document.getElementById('mL').value = l;
+        visualizePlane();
+      });
+    });
+
+    // Show millerPanel when lattice vectors are entered manually
+    document.querySelectorAll('.lattice-grid input').forEach(inp => {
+      inp.addEventListener('input', () => {
+        if (readLatticeFromUI()) document.getElementById('millerPanel').style.display = 'block';
+      });
+    });
+
+    // Prefill with example on load so the tool is immediately interactive.
+    document.getElementById('atomInput').value = EXAMPLE;
+    atoms = parseAtoms(EXAMPLE);
+    render();
+  </script>
+</body>
+
+</html>
